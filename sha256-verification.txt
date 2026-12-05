@@ -1,0 +1,1 @@
+This change verifies the required GitHub checks in a SHA-256 repository.
