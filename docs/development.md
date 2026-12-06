@@ -30,7 +30,8 @@ git rev-parse --show-object-format
 | --- | --- | --- |
 | First setup of a new GitHub.com repository | `make setup` | Install local tools, reconcile `main` and `develop`, then apply GitHub rulesets when authenticated as an admin. |
 | Existing clone, additional linked checkout, or local hook repair | `make setup-local` | Install local tools and activate hooks without configuring the project's remote repository. Installing dependencies may still use the network. |
-| First setup with a non-GitHub remote | `make init` | Install local tools and explicitly reconcile branches on `origin`. |
+| Alias for setup | `make init` | Run `make setup` with the same behavior. |
+| First setup with a non-GitHub remote | `make setup-local`, then `make reconcile-branches` | Install local tools and explicitly reconcile branches on `origin`. |
 | Inspect or retry only branch initialization | `make reconcile-branches` | Fetch and reconcile `origin` using the [branch safeguards](branch-reconciliation.md). |
 
 With no supported GitHub.com `origin`, `make setup` stops after local
