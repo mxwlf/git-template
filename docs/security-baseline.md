@@ -1,71 +1,76 @@
 # Security and dependency baseline
 
-This document records the recommended shared policy and the current starting
-point for alignment. It is not a claim that every check is already installed or
-required. Apply only checks that are available for the repository, configured
-for its ecosystem, and verified to run on each protected pull request.
+## What runs today
 
-| Concern | Baseline direction | Current example |
+| Check | Where it runs | What it covers |
 | --- | --- | --- |
-| Permissions | Pull-request jobs use read-only repository permissions. Grant write or identity-token permissions only to trusted jobs that need them. | Both the Git template CI and homepage CI explicitly declare read-only access. |
-| Secrets | Run the shared local hook and scan relevant PR commits and repository history separately where supported. Avoid exposing secrets to untrusted code. | The Git template has a pre-commit Gitleaks hook; the homepage also has a repository-level workflow. |
-| Dependencies | Review dependency changes on PRs and scan resolved dependencies for known vulnerabilities on PRs and on a schedule. Choose severity, scope, and exceptions deliberately. | The homepage uses dependency review and OSV; .NET packages and other ecosystems need their own accurate dependency scope. |
-| Code scanning | Enable language-appropriate static security analysis and document where it runs and reports. Require it only if it actually reports meaningful results on every protected PR. | The homepage runs CodeQL outside PRs; a skipped PR job is not an effective required check. |
-| Workflow dependencies | Pin or lock Actions dependencies to immutable commits and verify that workflow references are covered. Treat upstream identity and lockfile changes as reviewable supply-chain changes. | The homepage has an Actions lockfile and verification workflow. Its committed rulesets do not currently require `actions-lock`. |
-| Updates | Propose regular updates to workflow dependencies and project packages. Review and test each update; group dependencies only when that tradeoff suits the project. | The homepage configures Dependabot for npm and Actions. A .NET project also needs an appropriate NuGet update policy. |
-| Protection | Require the PR checks that genuinely run; keep rulesets as code, compare live configuration, and document bypass authority. | The shipped Git rulesets require `ci`. The homepage has additional gates and an account-specific promotion bypass. |
+| Local private-key and Gitleaks hooks | Commit hooks and `make ci` | Secrets in files being checked. This does not replace the hosted scan or a response to an exposed credential. |
+| `actions-lock` | PRs to `develop` or `main`, and on a schedule | Verifies the workflow dependency lock. Required on both branches. |
+| `gitleaks` | PRs to `develop` or `main`, pushes to `develop`, and on a schedule | Runs the Gitleaks action with a full-history checkout. Required on both branches. |
+| `dependency-review` | Public PRs. Private PRs only after opt-in. | Fails for newly introduced high and critical findings reported by dependency review. The shipped rulesets do not require it. |
+| Dependabot | Weekly version updates on the default branch | Updates GitHub Actions references. The version update configuration groups minor and patch changes. |
 
-The Git template currently implements its existing hooks, read-only CI, and the
-branch policies described in [the integration baseline](integration-release.md).
-The other rows are proposed alignment work. The homepage and .NET template can
-have additional checks and may need different tools; alignment does not mean
-copying site-specific deployment settings or claiming that a missing check
-passed.
+The hosted jobs are defined in [`actions-lock.yml`](../.github/workflows/actions-lock.yml)
+and [`security.yml`](../.github/workflows/security.yml). The portable
+`make ci` suite does not run those separate GitHub jobs. It validates the
+exception file even when hosted dependency review is unavailable.
 
-Before making an additional check mandatory, verify its licensing and hosting
-availability, PR triggers, permissions, fork behavior, initial results, and
-failure mode. Enable and observe it first; then add its reported context to the
-ruleset. Protecting a branch with a check that never runs can block merges,
-while requiring a skipped job can create a permanently green non-gate.
+## Configure a derived repository
 
-The homepage's Actions lockfile verification runs on PRs and a schedule, but
-its committed `main` and `develop` rulesets currently omit `actions-lock`.
-Reconcile the intended requirement and the documentation, then inspect live
-rules separately. Likewise, do not assume merging ruleset JSON applies it to
-GitHub.
+- Enable Actions and confirm the required jobs actually run. The wrappers use
+  read-only repository permissions. Keep promotion credentials and write
+  permissions in trusted jobs with an explicit publishing or deployment trigger.
+- For an organization-owned repository, the shipped Gitleaks action requires
+  a license. Put it in a repository or organization secret and pass
+  `GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}` in the action step's
+  environment. Verify that the required scan works for the PR types you
+  accept, including forks when applicable. If the chosen setup cannot scan a
+  type of PR, configure a real alternative before imposing the gate.
+  [Gitleaks action requirements](https://github.com/gitleaks/gitleaks-action#environment-variables)
+- Enable the GitHub dependency graph as required by dependency review. On
+  private repositories, confirm the feature is available to your plan and
+  set the repository Actions variable `ENABLE_DEPENDENCY_REVIEW` to `true`
+  to opt in. Leave the job out of required contexts until its trigger,
+  permissions, and results are verified for every protected PR.
+- Add ecosystem-specific dependency updates, vulnerability scanning, and
+  code scanning when the project has the corresponding inputs. Scan the
+  resolved dependencies appropriate to the deliverable, including on a
+  schedule if you need to catch advisories published after a merge.
+  Dependency review by itself does not scan the entire resolved inventory
+  for existing vulnerabilities.
 
-## Repository setup
+If Gitleaks detects a real secret, investigate and revoke or rotate the
+credential. Removing it from a later commit does not make it safe. Use the
+verified release gates in [the release guide](integration-release.md) for
+artifact scanning, signing, and evidence storage.
 
-Workflow dependencies are recorded in `.github/workflows/actions.lock`. Run
-`gh actions-lock --no-interactive` after changing a workflow and commit its
-result; `gh actions-lock --verify` checks references against upstream and
-`gh actions-lock --verify-local` checks coverage offline. The extension is
-pinned in the verification workflow. Reusable workflow calls require separate
-immutable pinning. Where GitHub workflow lock files are unsupported, replace
-the version references with full commit hashes and verify the fallback before
-applying policy.
+## Update the workflow lock
 
-The `actions-lock` and `gitleaks` jobs run on all protected pull requests.
-The committed rulesets require them; confirm they report before applying those rulesets. Dependency
-review fails on newly introduced high and critical findings; it requires the
-dependency graph and may not be available for private repositories. For private
-repositories, enable it only after validating availability by setting the
-repository variable `ENABLE_DEPENDENCY_REVIEW` to `true`. The conditional job
-is skipped otherwise: never require a skipped job as a security gate. Make the
-job unconditional for the selected repository before requiring its context.
-The workflow does not scan the entire resolved dependency tree for existing
-vulnerabilities; additional ecosystem-specific scanning is still required.
+Workflow dependencies are recorded in
+[`.github/workflows/actions.lock`](../.github/workflows/actions.lock).
+Install the same extension version used by
+[the verifier workflow](../.github/workflows/actions-lock.yml), then regenerate
+and verify the lock after changing an Actions reference:
 
-Reviewed dependency-review exceptions are listed in
-`.github/security-exceptions.json` as objects with a GHSA `id`, a nonempty
-`reason`, and an `expires` date in YYYY-MM-DD. Empty list means no exceptions.
-Each change goes through the protected PR review. The validation step rejects
-invalid, duplicate, or expired exceptions. Expiry is evaluated by UTC date and
-the exception remains valid through that date. Scope is the GHSA, not an
-individual package or version; use the narrowest practical exception and
-remove it when fixed. Exceptions do not apply to other scanners.
+```sh
+gh extension install github/gh-actions-lock --pin v0.4.1
+gh actions-lock --no-interactive
+gh actions-lock --verify --no-interactive
+```
 
-Dependabot groups minor and patch version updates by ecosystem; major version
-updates remain separate. Independently review security updates and coordinate
-packages that must move together. Dependabot targets the default branch unless
-configured otherwise: set the default branch to `develop` during onboarding.
+Commit the lock with the workflow change. Use `gh actions-lock --verify-local`
+to check local coverage without resolving upstream references. Check what the
+lock supports before relying on it. For reusable workflow calls outside that
+coverage, use an immutable commit pin. Review both the source reference and
+the resolved commit when dependencies change.
+
+## Review dependency exceptions
+
+[`.github/security-exceptions.json`](../.github/security-exceptions.json)
+starts empty. Each reviewed exception has a GHSA `id`, a nonempty `reason`,
+and an `expires` date in `YYYY-MM-DD` format. The validator rejects invalid,
+duplicate, or expired entries. Expiry uses UTC and the entry stays valid
+through its stated date. Use the narrowest practical exception, give it a
+reviewable reason and deadline, and remove it once the finding is fixed.
+An exception applies to the advisory in dependency review and does not
+configure any other scanner.

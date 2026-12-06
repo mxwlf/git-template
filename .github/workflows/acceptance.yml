@@ -1,6 +1,5 @@
-# The post-integration gate runs on the actual commit pushed to develop.
-# Each push gets its own run; do not cancel earlier runs because a release
-# candidate must be tied to the acceptance result for its exact source commit.
+# Validate the exact commit pushed to develop. A project can use this result
+# as source acceptance evidence after it connects its candidate workflow.
 name: acceptance
 
 on:
