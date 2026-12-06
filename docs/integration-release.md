@@ -1,9 +1,14 @@
 # Integration, acceptance, and release baseline
 
+The template validates pull requests and commits integrated into `develop`.
+The build and release stages below are the contract for a derived project.
+See [branch policies](branch-policies.md) for the live GitHub rules and
+[development checks](development.md#ci-providers) for provider triggers.
+
 ## Intended flow
 
 1. Open a pull request from a short-lived branch into `develop`. Require the
-   `ci` check and review according to the repository's ruleset. A direct push
+   [three PR checks and an approving review](branch-policies.md#how-changes-move). A direct push
    to `develop` is blocked by the shipped policy.
 2. A push to `develop`, including a merged pull request, runs `acceptance` on
    that exact commit. Initially `make acceptance` runs `make ci`; projects can
@@ -18,12 +23,10 @@
    selected commit and candidate; a green run for a different commit or a
    rebuilt artifact is insufficient. A failed or incomplete gate must not
    silently produce a successful release.
-5. Create the release from that accepted candidate. A release is a golden
-   build: it has passed every required test and analysis and is eligible for
-   production. Promotion publishes or deploys the same verified artifact,
-   rather than rebuilding it. Only after a
-   successful promotion and destination-specific verification should `main`
-   advance to the source commit represented by the promoted artifact.
+5. Record the accepted candidate as a release eligible for distribution. Publish
+   or deploy those verified bytes to the chosen destination. Advance `main` to
+   the promoted source commit after the project's required destinations have
+   passed verification.
 
 The Git foundation implements steps 1 and 2 only. It does not ship a product,
 create candidates or releases, publish packages, deploy services, or advance
@@ -32,8 +35,8 @@ gate. Neither a `develop` push nor a green acceptance result is a release.
 
 A candidate may be stored in a draft release or another durable candidate
 store while testing. The chosen mechanism must prevent mutation or detect and
-reject it; draft status alone does not guarantee immutability. Publish the
-release only after acceptance succeeds. Promotion must verify the acceptance
+reject it. Mark the candidate eligible for distribution only after both source
+and candidate acceptance succeed. Promotion must verify the acceptance
 evidence and provenance for the exact artifact it is about to publish or
 deploy. Manual approval can add a gate but does not replace that verification.
 
@@ -57,29 +60,97 @@ record must remain the source of truth when a rollback or partial failure means
 explicit decision. Concurrent promotions must not let an older run overwrite a
 newer one accidentally.
 
-## Standard phase names
+## Phase inputs, outputs, and gates
 
-These names are the shared contract for Make targets and the corresponding
-pipeline phases. A project may have multiple jobs within a phase; the name alone
-is not evidence of a passed gate.
+These names are the shared contract for Make targets and their pipeline phases.
+Each phase passes its result and the identity it verified to the next phase.
 
-| Target | Responsibility |
-| --- | --- |
-| `ci` | Validate a pull request into the integration branch. |
-| `acceptance` | Validate the integrated `develop` commit, initially with the same checks as `ci`. |
-| `candidate` | Build once and store a versioned candidate and provenance for an accepted commit. |
-| `candidate-acceptance` | Test that exact candidate and record results bound to its identity and digest. |
-| `release` | Verify required results and publish the golden release without rebuilding. |
-| `publish` | Promote the verified release to the destination, such as a package registry or production environment. |
-| `record-release` | After successful promotion, record the released source on `main` or report why recording failed. |
+| Target | Inputs | Outputs | Gate |
+| --- | --- | --- | --- |
+| `ci` | PR revision under review and target branch | Check results for that revision | The required checks and review policy must pass before merge. |
+| `acceptance` | Exact commit pushed to `develop` | Source acceptance verdict tied to the repository, commit, and trusted run | Required post-integration checks must pass for the selected commit before candidate creation. |
+| `candidate` | Accepted source commit, source acceptance evidence, and a resolved version | Immutable artifact or bundle, manifest with digests, and build provenance | Verify source acceptance for that commit and reserve the version for this candidate identity. Store the candidate for reuse. |
+| `candidate-acceptance` | Stored candidate, manifest, and build provenance | Candidate acceptance verdict tied to its commit, version, and artifact or manifest digest | Verify identity, integrity, and provenance before testing. Required candidate checks must pass on those exact bytes. |
+| `release` | Stored candidate, source and candidate acceptance evidence, and required release evidence such as the SBOM | Release record that identifies the verified candidate and marks it eligible for distribution | Verify both acceptance results, provenance, and required evidence against the selected candidate. Reuse the accepted artifact. |
+| `publish` | Release record, stored candidate and evidence, and named destination | Destination-specific publication or deployment record with identity, version, digest, and verification result | Verify the release and artifact before promotion, satisfy destination approvals, and verify the resulting version or digest before recording success. |
+| `record-release` | Release identity and verified promotion records for the destinations that govern `main` | `main` updated to the released source commit, or a recorded failure explaining the pending update | Require success at the declared destinations and check that the branch update is authorized and safe against concurrent promotions. |
 
-`ci` and `acceptance` are implemented in this foundation. The remaining targets
-are reserved placeholders that fail with a clear message until a downstream
-project replaces their recipes; they must never report an unimplemented phase
-as successful. The placeholders do not trigger or chain release operations.
+`ci` and `acceptance` are implemented in this foundation. The targets
+`candidate`, `candidate-acceptance`, `release`, `publish`, and `record-release`
+each report `not implemented` and exit with status 2 until a downstream project
+replaces their recipes. Each placeholder runs independently.
+
+### Develop while release is disabled
+
+Keep running `make check`, `make ci`, and `make acceptance` as release support
+is built. These targets run independently of the release placeholders and SBOM
+generation. Downstream teams can exercise implemented phases in a development
+workflow and record unfinished phases as skipped. Keep public release and
+promotion disabled until the required phases are implemented, including
+recording the released source when the project uses `main` for that purpose.
+Track each unfinished gate in the project's work list with an owner and the
+evidence it must produce. If a new check is still being built, run it as an
+optional job until it can report a real result on every protected PR.
+In the release workflow, require valid evidence from every earlier gate before
+creating a public release, publishing an artifact, or deploying it. A skipped
+phase supplies no evidence and cannot satisfy a release gate.
+
 Downstream implementations and pipeline jobs must explicitly connect and
 verify the relevant commit, version, artifact digest, provenance, and results.
-A failure or skipped required check must block release or promotion.
+Failed, missing, or skipped required checks block the dependent phase. A trusted
+run reference should identify the issuing repository and workflow and the run
+and attempt, or the equivalent in the chosen CI system. A project that uses a
+separate artifact store must preserve that link when it copies the evidence.
+
+## Downstream versioning checklist
+
+- [ ] **Choose the version authority and trigger.** Document who selects the
+  source commit, what starts candidate creation, and where the version comes
+  from. Freeze the release version before building so it matches any version
+  embedded in the artifact. If the artifact embeds a prerelease version,
+  promoting that artifact preserves the embedded version. A different embedded
+  version requires a new candidate and its own acceptance.
+- [ ] **Define the release identity and tags.** Establish the namespace in
+  which the version is unique, such as package ID plus version. Bind it to the
+  exact source commit and artifact digests. Document when the version is
+  reserved, when a tag is created, and when a release becomes public. A tag or
+  draft created early is a reservation and carries no acceptance verdict.
+- [ ] **Define retry and conflict behavior.** Retry a release with its stored
+  artifact and matching evidence. An existing version with a different digest
+  is a conflict. Record which artifact identity and digest each boundary verifies
+  if a destination transforms the uploaded bytes.
+- [ ] **Define promotion and recovery.** Name the destination or set of
+  destinations that must pass verification before `main` advances. Track
+  outcomes per destination so a retry can finish an incomplete promotion or
+  repair `main` after a recording failure. Preserve the destination's release
+  record as the source of truth when rollback leaves `main` ahead of production.
+
+## Downstream SBOM checklist
+
+This checklist applies to projects that ship artifacts. The Git baseline defines
+no `sbom` target (a software bill of materials). A downstream project can add a failing `sbom` placeholder while
+its generator is being built and leave it out of the development checks. Keep
+the release gate closed for any deliverable that requires an SBOM until the
+generator supplies verifiable evidence.
+
+- [ ] **Define the subject and scope.** Identify each independently promotable
+  deliverable by name, version, and target platform where applicable. State
+  whether the inventory covers packaged components, runtime contents, resolved
+  build dependencies, or a documented combination. A build dependency graph
+  and the runtime contents of a packaged deliverable can differ.
+- [ ] **Generate from the finished candidate.** Provide a `make sbom` target
+  using the finished artifact and the resolved dependency data appropriate to
+  its scope. Write output under the project's ignored artifacts directory.
+  Choose the generator and format for the deliverable and destination.
+- [ ] **Bind and retain the evidence.** Record the artifact digest and associated
+  SBOM digest together in a trusted manifest or attestation. Keep the SBOM with
+  the candidate and its release evidence. Before `release`, verify that every
+  required SBOM is present, readable in its declared format, and bound to the
+  selected deliverable. Block release if that verification fails.
+- [ ] **Define optional PR checks.** If CI uses an SBOM to detect drift, document
+  the comparison input and what fails the check. For example, compare the
+  inventory to a reviewed baseline, or compare the resolved dependencies to the
+  committed lockfile. The release SBOM follows the accepted candidate.
 
 ## What is shared and what varies
 
@@ -91,38 +162,16 @@ A failure or skipped required check must block release or promotion.
 | Promote tested bytes and record the successfully promoted source | Destination-specific verification, rollback, and authorization |
 | Read-only PR jobs and minimal rights in trusted jobs | Availability of scanning, attestations, and branch policy on the hosting account |
 
-The homepage is a useful example of protected integration, one packaged artifact,
-attestation, test deployment, manual production promotion, and a post-promotion
-`main` update. Its current ordering differs from the target: release-please
-publishes a GitHub Release before the package is built and tested; the
-post-merge `develop` checks run separately and do not directly gate that
-publication. Production promotion verifies the package but does not explicitly
-require the matching test-deployment run to have succeeded. On rollback, its
-fast-forward-only `main` intentionally stays at the newer commit. These are
-follow-up alignment items, not guarantees supplied by this foundation.
+## Enable promotion deliberately
 
-## Adoption and branch protection
+Start by proving the complete flow with an isolated destination. Verify the
+run that built the candidate, the checks against the stored artifact, and the
+identity and version observed at the destination. Test a retry and a failure
+before enabling publication. Configure approval and credentials only for the
+trusted jobs that need them.
 
-Run [`make setup`](branch-reconciliation.md) to reconcile `main` and `develop`
-on GitHub.com and apply the committed rulesets with admin credentials. Before
-adding or changing a required check, confirm it reports on a PR to `develop`.
-The shipped rulesets require one review and `ci` on both
-protected branches. An admin can bypass them during a pull request, including a
-red check; this is not a hard approval boundary for a sole maintainer.
-
-The shipped `main` ruleset has no automation bypass. A project that needs an
-automated post-promotion update must explicitly provision a narrowly scoped
-identity and configure its ruleset bypass, or use a reviewed alternative. A
-bypass can skip other rules too, so document the actual authority and verify
-provenance and promotion before invoking it. Do not copy the homepage's
-account-specific App ID into a general template.
-
-`make rulesets-apply` changes live GitHub configuration and is never run by the
-CI workflow. Review the repository's existing rules and merge settings before
-applying it. A required check must run on every PR into a protected branch;
-otherwise it can block all merges or provide no real gate.
-
-Security scanning, dependency updates, and Actions dependency pinning are part
-of the baseline alignment work still to be specified and validated against each
-repository's hosting and dependency ecosystem. This file does not claim those
-checks or a release pipeline are already implemented.
+The shipped `main` ruleset contains no automation bypass. If promotion needs
+one, document the authorized identity and exactly when it may update the
+branch. Verify the release evidence before giving that job authority. Treat
+recording a release on `main` as a separate step that can be retried without
+republishing the artifact. See [branch policies](branch-policies.md).

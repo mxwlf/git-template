@@ -8,11 +8,14 @@ need `develop` and `main`, leave **Include all branches** unchecked. [GitHub's t
 
 ## Initialize the repository before making commits
 
-Clone the generated repository and run `make setup` from its root. It installs the
+Select the [repository format](development.md#requirements) when creating the
+project. Clone the generated repository and run `make setup` from its root. It installs the
 local tooling and hooks, reconciles branches on a GitHub.com `origin`, and then
 applies the rulesets if `gh` has repository admin access. A reconciliation error
 stops setup before ruleset application. Use `make init` to reconcile branches on
 a non-GitHub `origin`, or `make setup-local` to configure only the checkout.
+If you need to delay ruleset application, run `make setup-local` and then
+`make reconcile-branches` as separate steps. See [branch policy setup](branch-policies.md#initialize-the-policy).
 
 Run `make reconcile-branches` to repeat just the branch step. The target calls
 [`scripts/reconcile_branches.py`](../scripts/reconcile_branches.py), which you
@@ -89,7 +92,7 @@ and `git fetch origin` before switching.
 
 ## Verify the initialization workflow
 
-`make branch-reconciliation-test` exercises both creation cases, unrelated
-history, repeat runs, and preflight failures against temporary local Git
-repositories. `make ci` and `make acceptance` run those tests using local
-fixtures.
+`make branch-reconciliation-test` covers new branches, unrelated history,
+repeat runs, and preflight failures. It also verifies that GitHub setup puts
+reconciliation before ruleset writes. `make ci` and `make acceptance` run those
+tests with local Git fixtures and a simulated GitHub API.

@@ -37,11 +37,9 @@
 # NOT portable — do not commit rulesets that reference these:
 #   - `actor_type: Team` or specific users: ids are org/account-scoped.
 #
-# WHY THIS IS NOT PART OF `make ci`: reading or writing rulesets needs repo
-# admin rights. A workflow's default GITHUB_TOKEN does not have them and cannot
-# be granted them via `permissions:`, so wiring `diff` into CI would fail for
-# reasons unrelated to the code under test. Run these commands locally, or from
-# a workflow with an admin PAT if you want enforced drift detection.
+# Keep policy administration outside portable CI. A read-only workflow token
+# is not suited to updates or complete inspection, including bypass actors.
+# See docs/branch-policies.md for the local commands and their effects.
 #
 # Requires: `gh` (authenticated), python3, and a POSIX shell.
 # Override the target repo with REPO=owner/name; it defaults to the checkout's.

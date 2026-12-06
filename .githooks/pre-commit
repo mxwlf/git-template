@@ -3,7 +3,7 @@
 # ID: 138fd403232d2ddd5efb44317e38bf03
 #
 # Only deviation from the generated script: `pre-commit` is resolved from the
-# repo-local virtualenv created by `make setup` instead of from PATH. That keeps
+# repo-local virtualenv created by `make setup-local` instead of from PATH. That keeps
 # the hooks independent of any globally installed pre-commit/Python, and means
 # the hooks' own `language: python` environments are built with .venv's
 # interpreter (see the note in .pre-commit-config.yaml).
@@ -28,5 +28,5 @@ do
 done
 
 echo 'Error: `pre-commit` was not found in this repository'"'"'s .venv/.' 1>&2
-echo '       Run `make setup` from the repository root to create it.' 1>&2
+echo '       Run `make setup-local` from the repository root to create it.' 1>&2
 exit 1

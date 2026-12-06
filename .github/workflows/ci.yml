@@ -8,13 +8,10 @@
 #
 # `make ci` builds the repo-local virtualenv (.venv/) from that interpreter and
 # installs the pinned `pre-commit` from requirements-dev.txt into it, exactly as
-# a developer's `make setup` does — so there is nothing to install globally here.
+# a developer's `make setup-local` does.
 #
-# All actual checks live in the Makefile (`make ci`) and run identically on a
-# developer laptop. To change WHAT runs in CI, edit the Makefile and
-# .pre-commit-config.yaml — not this file. The only things that belong here are
-# platform-specific concerns that cannot live in a portable script: triggers,
-# the runner image, and prerequisite installation.
+# Keep portable checks in Make so contributors can rerun them locally. This
+# wrapper reports `ci`. The Actions lock and security jobs run separately.
 #
 # Determinism: tool versions are pinned (Python below; `pre-commit` in
 # requirements-dev.txt; hook versions via `rev` in .pre-commit-config.yaml).
@@ -58,5 +55,5 @@ jobs:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
-      # The single entrypoint. Everything CI does is defined in the Makefile.
+      # Portable checks for this job. See docs/development.md.
       - run: make ci

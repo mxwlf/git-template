@@ -26,6 +26,8 @@ jobs:
           fail-on-severity: high
           allow-ghsas: ${{ steps.exceptions.outputs.advisories }}
   gitleaks:
+    # Required on both branches. Organization-owned derivatives need the
+    # license and PR permissions described in docs/security-baseline.md.
     runs-on: ubuntu-24.04
     permissions:
       contents: read
