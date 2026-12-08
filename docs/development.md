@@ -9,9 +9,9 @@
 - Network access to the Git host, PyPI, the GitHub hook repositories, and the
   Node.js, npm, and Go distribution and package services or approved mirrors.
   The hook installer provisions Node.js and Go as needed.
-- The GitHub CLI (`gh)), authenticated with repository admin access, for
-  ruleset management. Git must also have permission to fetch from `origin` and
-  to create or update the initial remote branches when reconciliation needs it.
+- For GitHub.com setup, configure Git credentials with fetch and push access.
+  Install and authenticate `gh` with repository admin access to apply
+  rulesets. [GitHub authentication](branch-reconciliation.md#github-authentication)
 
 GitHub's [SHA-256 repository support](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-sha-256-repositories)
 is in public preview. When creating a repository from this template on GitHub,
