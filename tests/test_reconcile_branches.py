@@ -159,7 +159,7 @@ class ReconcileBranchesTests(unittest.TestCase):
         self.assertIn('has no origin remote', self.assert_success())
 
     def setup_checkout(self, origin_url=None, admin='true', authenticated=True, target='setup',
-                       secret_state='disabled', codeql_state='not-configured', analyses='0'):
+                       secret_state='disabled', codeql_state='not-configured', analyses='no-analysis'):
         # Give real Git a local transport and replace only the URL shown to setup.
         bin_dir = self.directory / 'bin'
         bin_dir.mkdir()
@@ -205,7 +205,11 @@ case "$*" in
         printf '%s\\n' "$TEST_CODEQL_STATE"
         ;;
     'api repos/example/demo/code-scanning/analyses?per_page=1 --jq length')
-        printf '%s\\n' "$TEST_ANALYSES"
+        case "$TEST_ANALYSES" in
+            no-analysis) printf '%s\\n' '{"status":"404","message":"no analysis found"}'; exit 1 ;;
+            unavailable) printf '%s\\n' '{"status":"404","message":"Not Found"}'; exit 1 ;;
+            *) printf '%s\\n' "$TEST_ANALYSES" ;;
+        esac
         ;;
     'api --method PATCH repos/example/demo/code-scanning/default-setup -f state=configured')
         test -f github-auto-delete
@@ -263,6 +267,15 @@ esac
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('code scanning analyses already exist', result.stdout)
         self.assertFalse((self.clone / 'github-secret-scanning').exists())
+        self.assertFalse((self.clone / 'github-codeql').exists())
+
+    def test_setup_skips_codeql_when_analysis_access_is_unknown(self):
+        self.seed_origin()
+        result = self.setup_checkout(
+            'https://github.com/example/demo.git', secret_state='enabled', analyses='unavailable',
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('Could not check for existing code scanning analyses', result.stdout)
         self.assertFalse((self.clone / 'github-codeql').exists())
 
     def push_dependabot_branch(self):
