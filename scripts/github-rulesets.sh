@@ -203,6 +203,26 @@ cmd_apply() {
 	printf 'updated delete_branch_on_merge (true)\n'
 }
 
+code_scanning_analysis_count() {
+	if response="$(gh api "$1/code-scanning/analyses?per_page=1" --jq 'length' 2>/dev/null)"; then
+		printf '%s\n' "$response"
+	else
+		# GitHub can return a specific 404 when the repository has no analyses yet.
+		printf '%s\n' "$response" | "$PYTHON" -c '
+import json
+import sys
+
+try:
+    error = json.load(sys.stdin)
+except ValueError:
+    sys.exit(1)
+if not isinstance(error, dict) or str(error.get("status")) != "404" or error.get("message") != "no analysis found":
+    sys.exit(1)
+print(0)
+'
+	fi
+}
+
 # Use existing entitlements only. Optional scanning must not block setup.
 configure_native_scanning() {
 	repo_api="repos/$1"
@@ -237,7 +257,7 @@ JSON
 		# Default setup can replace advanced setup and block other SARIF uploads.
 		if git grep -qiE 'github/codeql-action/(init|analyze|upload-sarif)' HEAD -- .github/workflows; then
 			printf '%s\n' 'Skipping CodeQL default setup because an existing workflow configures code scanning.'
-		elif ! analyses="$(gh api "$repo_api/code-scanning/analyses?per_page=1" --jq 'length')"; then
+		elif ! analyses="$(code_scanning_analysis_count "$repo_api")"; then
 			printf '%s\n' 'Skipping CodeQL default setup. Could not check for existing code scanning analyses.'
 		elif [ "$analyses" != 0 ]; then
 			printf '%s\n' 'Skipping CodeQL default setup because code scanning analyses already exist.'

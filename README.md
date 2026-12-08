@@ -10,7 +10,9 @@ commands, policies, and release contracts.
 - [ ] Install [the prerequisites](docs/development.md#requirements). If you want
   SHA-256, choose it explicitly in GitHub's web form and verify the format after
   cloning with `git rev-parse --show-object-format`.
-- [ ] Before adding commits, clone the new repository and run `make setup`.
+- [ ] Leave **Include all branches** unchecked when creating the repository.
+  Clone it and run `make setup` before adding commits. Setup creates
+  `main` from the initial `develop` commit.
   For GitHub setup, configure [Git push access and an authenticated GitHub CLI
   with repository admin access](docs/branch-reconciliation.md#github-authentication).
   Verify that `main` and `develop` share history, set `develop` as the default,
