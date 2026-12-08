@@ -28,7 +28,7 @@ git rev-parse --show-object-format
 
 | Situation | Command | Effect |
 | --- | --- | --- |
-| First setup of a new GitHub.com repository | `make setup` | Install local tools, reconcile `main` and `develop`, then apply GitHub rulesets when authenticated as an admin. |
+| First setup of a new GitHub.com repository | `make setup` | Install local tools, reconcile `main` and `develop`, then apply GitHub rulesets and configure eligible native scans when authenticated as an admin. |
 | Existing clone, additional linked checkout, or local hook repair | `make setup-local` | Install local tools and activate hooks without configuring the project's remote repository. Installing dependencies may still use the network. |
 | Alias for setup | `make init` | Run `make setup` with the same behavior. |
 | First setup with a non-GitHub remote | `make setup-local`, then `make reconcile-branches` | Install local tools and explicitly reconcile branches on `origin`. |
@@ -40,7 +40,9 @@ branches and overwrite live rulesets with matching names. Use the local target
 if you are only preparing a checkout or if you need to inspect policies before
 applying them. A failed reconciliation stops setup before ruleset writes.
 Missing authentication or admin rights skips the ruleset step and prints a
-message. An API failure while applying rulesets fails the command.
+message. An API failure while applying rulesets fails the command. After
+applying rulesets, setup attempts to enable
+[eligible GitHub-native scans](security-baseline.md#github-native-scanning).
 
 ## What local setup installs
 
