@@ -3,7 +3,7 @@
 A Git foundation with repository-local hooks, pull request checks, and branch
 protection as code. It validates changes and integrated commits while you build
 the project's release pipeline. See the [documentation](docs/README.md) for the
-commands, policies, and release contracts.
+commands, policies, release contracts, and [agent skills](docs/README.md#agent-skills).
 
 ## New repository checklist
 
