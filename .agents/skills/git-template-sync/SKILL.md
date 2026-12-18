@@ -23,10 +23,10 @@ description: Compare or port selected Git template changes between SHA-256 and S
    Apply only the selected changes. Trace Make targets to their scripts,
    tests, hooks, workflows, ruleset check names and documentation.
 4. Read the destination's development guide. For the
-   [stock template](../../../docs/development.md), use these checks.
+   [stock template](../../../eng/docs/development.md), use these checks.
    Check `git diff --check`, run relevant tests and `make check`. Run
    `make ci` when appropriate and review any hook edits. If Actions changed,
-   follow the [lock verification procedure](../../../docs/security-baseline.md).
+   follow the [lock verification procedure](../../../eng/docs/security-baseline.md).
    Avoid `make setup` as a test because it can change the remote.
 
 Report the source commit, destination branch, changes carried over, deliberate

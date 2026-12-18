@@ -7,8 +7,8 @@ import tempfile
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'scripts/reconcile_branches.py'
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / 'eng/scripts/reconcile_branches.py'
 
 
 class ReconcileBranchesTests(unittest.TestCase):
@@ -220,10 +220,10 @@ esac
 ''', encoding='utf-8')
         for executable in bin_dir.iterdir():
             executable.chmod(0o755)
-        shutil.copytree(ROOT / 'scripts', self.clone / 'scripts')
+        shutil.copytree(ROOT / 'eng/scripts', self.clone / 'eng/scripts')
         shutil.copytree(ROOT / '.github/rulesets', self.clone / '.github/rulesets')
         shutil.copyfile(ROOT / 'Makefile', self.clone / 'Makefile')
-        shutil.copyfile(ROOT / 'requirements-dev.txt', self.clone / 'requirements-dev.txt')
+        shutil.copyfile(ROOT / 'eng/requirements-dev.txt', self.clone / 'eng/requirements-dev.txt')
         (self.clone / 'venv-stamp').touch()
         return subprocess.run(
             ['make', target, 'VENV_STAMP=venv-stamp',

@@ -47,14 +47,14 @@ applying rulesets, setup attempts to enable
 ## What local setup installs
 
 1. `make venv` creates `.venv/` and installs pinned `pre-commit` from
-   [`requirements-dev.txt`](../requirements-dev.txt).
+   [`eng/requirements-dev.txt`](../requirements-dev.txt).
 2. Setup installs the hook environments declared in
-   [`.pre-commit-config.yaml`](../.pre-commit-config.yaml). The hook tool
+   [`.pre-commit-config.yaml`](../../.pre-commit-config.yaml). The hook tool
    caches them separately from `.venv/`. Set `PRE_COMMIT_HOME` to use a
    different cache directory.
 3. After installation succeeds, setup includes the committed
-   [`.gitconfig`](../.gitconfig) in local Git configuration. That file points
-   Git at [`.githooks/`](../.githooks). The scripts use the checkout's
+   [`.gitconfig`](../../.gitconfig) in local Git configuration. That file points
+   Git at [`.githooks/`](../../.githooks). The scripts use the checkout's
    virtual environment directly, so the shell does not need to activate it.
 
 The pre-commit hooks check file hygiene, YAML, large files, filename
@@ -65,7 +65,7 @@ The configuration also checks dependency declarations shared between the
 hook environments. See the [security baseline](security-baseline.md) for the
 difference between local secret checks and the hosted scan.
 
-Review [`.gitattributes`](../.gitattributes) and [`.gitignore`](../.gitignore)
+Review [`.gitattributes`](../../.gitattributes) and [`.gitignore`](../../.gitignore)
 once the project has a toolchain. Attributes control text normalization,
 line endings, and diff behavior. Ignore rules cover local tools and common
 generated output. Add project-specific outputs to the ignore rules and check
@@ -74,7 +74,7 @@ that any new rule leaves required source and lock files tracked.
 ### Spelling and formatting
 
 Codespell scans Markdown for common typos, including in code examples.
-CSpell uses an English dictionary for prose. [`cspell.json`](../cspell.json)
+CSpell uses an English dictionary for prose. [`cspell.json`](../../cspell.json)
 controls the language, exceptions, and excluded regions such as code fences,
 inline code, link destinations, and comments. Put identifiers in backticks
 and add genuine domain words to the dictionary. Use a line-scoped
@@ -101,10 +101,10 @@ as `.venv/` from their file discovery.
 
 | Configuration | When it runs | What it runs |
 | --- | --- | --- |
-| [GitHub CI](../.github/workflows/ci.yml) | PR to `develop` or `main` | `make ci`, reported as `ci`. |
-| [GitHub acceptance](../.github/workflows/acceptance.yml) | Push to `develop` | `make acceptance` for the integrated commit. |
-| [GitHub Actions lock](../.github/workflows/actions-lock.yml) and [security](../.github/workflows/security.yml) | Protected PRs and their configured push or scheduled events | Separate jobs. They do not run inside `make ci`; see the [security guide](security-baseline.md). |
-| [Azure Pipelines](../azure-pipelines.yml) | PR validation and pushes to `develop` | `make ci` for PR builds and `make acceptance` for other runs. |
+| [GitHub CI](../../.github/workflows/ci.yml) | PR to `develop` or `main` | `make ci`, reported as `ci`. |
+| [GitHub acceptance](../../.github/workflows/acceptance.yml) | Push to `develop` | `make acceptance` for the integrated commit. |
+| [GitHub Actions lock](../../.github/workflows/actions-lock.yml) and [security](../../.github/workflows/security.yml) | Protected PRs and their configured push or scheduled events | Separate jobs. They do not run inside `make ci`; see the [security guide](security-baseline.md). |
+| [Azure Pipelines](../../azure-pipelines.yml) | PR validation and pushes to `develop` | `make ci` for PR builds and `make acceptance` for other runs. |
 
 The GitHub CI and acceptance wrappers and the Azure wrapper pin Ubuntu 24.04
 and Python 3.14. They cache hook environments by OS and hook configuration.

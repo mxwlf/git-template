@@ -12,7 +12,7 @@ See [integration and release](integration-release.md) for the handoff.
 | Policy | `develop` | `main` |
 | --- | --- | --- |
 | Role | Integration and default branch | Record the promoted source commit |
-| Definition | [`develop-protection.json`](../.github/rulesets/develop-protection.json) | [`main-protection.json`](../.github/rulesets/main-protection.json) |
+| Definition | [`develop-protection.json`](../../.github/rulesets/develop-protection.json) | [`main-protection.json`](../../.github/rulesets/main-protection.json) |
 | Required checks | `ci`, `actions-lock`, `gitleaks` | `ci`, `actions-lock`, `gitleaks` |
 | Pull request requirements | One approving review, resolved conversations, a branch up to date with its base, and the merge commit method. New pushes can dismiss stale approvals. | Same |
 | Other protections | Branch deletion and force pushes blocked | Branch creation, deletion, and force pushes blocked. Commits must have verified signatures. |

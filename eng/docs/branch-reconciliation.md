@@ -23,11 +23,11 @@ If you need to delay ruleset application, run `make setup-local` and then
 `make reconcile-branches` as separate steps. See [branch policy setup](branch-policies.md#initialize-the-policy).
 
 Run `make reconcile-branches` to repeat just the branch step. The target calls
-[`scripts/reconcile_branches.py`](../scripts/reconcile_branches.py), which you
+[`eng/scripts/reconcile_branches.py`](../scripts/reconcile_branches.py), which you
 can also run directly with Python 3.10 or later.
 
 ```sh
-python3 scripts/reconcile_branches.py
+python3 eng/scripts/reconcile_branches.py
 ```
 
 The script uses Git and the credentials for `origin`. A repository with an

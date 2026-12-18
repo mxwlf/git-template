@@ -10,8 +10,8 @@
 | `dependency-review` | Public PRs. Private PRs only after opt-in. | Fails for newly introduced high and critical findings reported by dependency review. The shipped rulesets do not require it. |
 | Dependabot | Weekly version updates on the default branch | Updates GitHub Actions references. The version update configuration groups minor and patch changes. |
 
-The hosted jobs are defined in [`actions-lock.yml`](../.github/workflows/actions-lock.yml)
-and [`security.yml`](../.github/workflows/security.yml). The portable
+The hosted jobs are defined in [`actions-lock.yml`](../../.github/workflows/actions-lock.yml)
+and [`security.yml`](../../.github/workflows/security.yml). The portable
 `make ci` suite does not run those separate GitHub jobs. It validates the
 exception file even when hosted dependency review is unavailable.
 
@@ -72,9 +72,9 @@ and [GitHub secret scanning eligibility](https://docs.github.com/en/code-securit
 ## Update the workflow lock
 
 Workflow dependencies are recorded in
-[`.github/workflows/actions.lock`](../.github/workflows/actions.lock).
+[`.github/workflows/actions.lock`](../../.github/workflows/actions.lock).
 Install the same extension version used by
-[the verifier workflow](../.github/workflows/actions-lock.yml), then regenerate
+[the verifier workflow](../../.github/workflows/actions-lock.yml), then regenerate
 and verify the lock after changing an Actions reference:
 
 ```sh
@@ -91,7 +91,7 @@ the resolved commit when dependencies change.
 
 ## Review dependency exceptions
 
-[`.github/security-exceptions.json`](../.github/security-exceptions.json)
+[`.github/security-exceptions.json`](../../.github/security-exceptions.json)
 starts empty. Each reviewed exception has a GHSA `id`, a nonempty `reason`,
 and an `expires` date in `YYYY-MM-DD` format. The validator rejects invalid,
 duplicate, or expired entries. Expiry uses UTC and the entry stays valid

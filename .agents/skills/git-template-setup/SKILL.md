@@ -5,8 +5,8 @@ description: Set up a checkout, initialize a new repository generated from this 
 
 # Set up a template checkout
 
-Run from the repository root. Read the [requirements](../../../docs/development.md#requirements)
-and [branch recovery guide](../../../docs/branch-reconciliation.md) before changing a remote.
+Run from the repository root. Read the [requirements](../../../eng/docs/development.md#requirements)
+and [branch recovery guide](../../../eng/docs/branch-reconciliation.md) before changing a remote.
 
 1. Check `git status --short --branch`, `git rev-parse --show-object-format`
    and `git remote`. Inspect the fetch and push destinations privately. Report
