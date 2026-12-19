@@ -28,7 +28,7 @@
 #
 #   Nothing is installed globally and no exact global Python version is
 #   required: `make setup` creates a repo-local virtualenv in .venv/ and
-#   installs the pinned `pre-commit` from requirements-dev.txt into it.
+#   installs the pinned `pre-commit` from eng/requirements-dev.txt into it.
 #
 # Setup installs hook environments before activating them in local Git config.
 # For a GitHub origin it then reconciles main and develop before applying rulesets.
@@ -55,11 +55,11 @@ else
 VENV_BIN := $(VENV)/bin
 endif
 PRE_COMMIT := $(VENV_BIN)/pre-commit
-# Marker file recording that requirements-dev.txt has been installed into
+# Marker file recording that eng/requirements-dev.txt has been installed into
 # .venv; makes `venv` a no-op until the requirements change.
 VENV_STAMP := $(VENV)/.requirements-installed
 
-RULESETS := ./scripts/github-rulesets.sh
+RULESETS := ./eng/scripts/github-rulesets.sh
 
 .PHONY: init setup setup-local check clean-venv reconcile-branches branch-reconciliation-test \
         venv ci pre-commit test acceptance candidate candidate-acceptance release publish record-release lint clean check-python help \
@@ -82,20 +82,20 @@ setup-local: venv ## Install development tooling and activate hooks without conf
 	git config --local include.path ../.gitconfig
 
 reconcile-branches: check-python ## Reconcile main and develop on origin in a fresh template clone
-	@$(PYTHON) scripts/reconcile_branches.py
+	@$(PYTHON) eng/scripts/reconcile_branches.py
 
 branch-reconciliation-test: check-python ## Test branch reconciliation with local Git repositories
-	@$(PYTHON) -m unittest discover -s tests -p test_reconcile_branches.py
+	@$(PYTHON) -m unittest discover -s eng/tests -p test_reconcile_branches.py
 
 venv: $(VENV_STAMP) ## Create/update the repo-local virtualenv (.venv) with the pinned tooling
 
-$(VENV_STAMP): requirements-dev.txt
+$(VENV_STAMP): eng/requirements-dev.txt
 	@$(MAKE) --no-print-directory check-python
 	@$(PYTHON) -m venv $(VENV) || { \
 		echo 'Error: could not create $(VENV). Make sure $(PYTHON) has venv and pip support.' >&2; \
 		exit 1; \
 	}
-	$(VENV_BIN)/python -m pip install --disable-pip-version-check --require-virtualenv -r requirements-dev.txt
+	$(VENV_BIN)/python -m pip install --disable-pip-version-check --require-virtualenv -r eng/requirements-dev.txt
 	@touch $@
 
 # ---------------------------------------------------------------------------
@@ -114,15 +114,15 @@ ci: test pre-commit ## Run the pull-request check suite
 # Validate exception metadata even when dependency review is unavailable.
 .PHONY: security-exceptions-check
 security-exceptions-check: check-python ## Reject invalid or expired dependency exceptions
-	@$(PYTHON) scripts/security_exceptions.py > /dev/null
-	@$(PYTHON) -m unittest discover -s tests -p test_security_exceptions.py
+	@$(PYTHON) eng/scripts/security_exceptions.py > /dev/null
+	@$(PYTHON) -m unittest discover -s eng/tests -p test_security_exceptions.py
 
 acceptance: ci ## Run post-integration acceptance checks (extends ci by default)
 
 # Reserved release phases are deliberately not successful no-ops. A downstream
 # project replaces each recipe and connects the gates for its own artifact.
 # Keep them outside normal development checks until a trusted release workflow
-# can verify each handoff. See docs/integration-release.md.
+# can verify each handoff. See eng/docs/integration-release.md.
 candidate: ## Reserved: build a versioned immutable candidate
 	@echo 'candidate: not implemented for this repository' >&2; exit 2
 
@@ -154,7 +154,7 @@ clean-venv: ## Remove the local virtualenv (rebuild it with `make setup`)
 # ---------------------------------------------------------------------------
 # Branch protection lives in .github/rulesets/*.json and is reconciled by name,
 # so `make rulesets-apply` rebuilds it in any repo created from this template.
-# See scripts/github-rulesets.sh for the details.
+# See eng/scripts/github-rulesets.sh for the details.
 #
 # Keep hosted policy management out of portable CI. Complete policy inspection
 # and updates can need more access than the CI token provides.

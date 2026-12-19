@@ -9,7 +9,7 @@ Keep the audit read-only. Confirm the GitHub repository and, for a PR, its
 base and latest head. Substitute the verified `OWNER/REPO` and PR number below.
 For a single failure, run only the relevant checks.
 
-- **Branch policy** — Compare [branch policies](../../../docs/branch-policies.md)
+- **Branch policy** — Compare [branch policies](../../../eng/docs/branch-policies.md)
   and `.github/rulesets/` with `make rulesets-diff REPO=OWNER/REPO`. Check
   repository settings separately with
   `gh api repos/OWNER/REPO --jq '{default_branch,allow_merge_commit,delete_branch_on_merge}'`.
@@ -22,7 +22,7 @@ For a single failure, run only the relevant checks.
   and job names. For failures, inspect the failed step on this head and
   redact secrets. Also check branch freshness, reviews, unresolved threads,
   merge method and signatures on `main`.
-- **Native scans** — Follow the [security guide](../../../docs/security-baseline.md#github-native-scanning).
+- **Native scans** — Follow the [security guide](../../../eng/docs/security-baseline.md#github-native-scanning).
   Read `gh api repos/OWNER/REPO --jq '.security_and_analysis.secret_scanning.status'`
   and `gh api repos/OWNER/REPO/code-scanning/default-setup --jq '{state,languages}'`.
   Check Actions for successful analysis or an existing custom workflow.

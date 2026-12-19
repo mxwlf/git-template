@@ -39,7 +39,7 @@
 #
 # Keep policy administration outside portable CI. A read-only workflow token
 # is not suited to updates or complete inspection, including bypass actors.
-# See docs/branch-policies.md for the local commands and their effects.
+# See eng/docs/branch-policies.md for the local commands and their effects.
 #
 # Requires: `gh` (authenticated), python3, and a POSIX shell.
 # Override the target repo with REPO=owner/name; it defaults to the checkout's.
@@ -76,7 +76,7 @@ origin_repo() {
 # committed file (JSON has no comments) without being sent to the API or
 # showing up as drift. Note that `export` regenerates files verbatim from the
 # API, so it does not preserve such comments — durable prose belongs in
-# .github/rulesets/README.md.
+# eng/docs/branch-policies.md.
 NORMALIZE_PY='
 import json, sys
 

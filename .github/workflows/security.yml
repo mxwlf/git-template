@@ -19,15 +19,13 @@ jobs:
       - name: Validate reviewed exceptions
         id: exceptions
         run: |
-          advisories="$(python3 scripts/security_exceptions.py)"
+          advisories="$(python3 eng/scripts/security_exceptions.py)"
           echo "advisories=$advisories" >> "$GITHUB_OUTPUT"
       - uses: actions/dependency-review-action@v5.0.1
         with:
           fail-on-severity: high
           allow-ghsas: ${{ steps.exceptions.outputs.advisories }}
   gitleaks:
-    # Required on both branches. Organization-owned derivatives need the
-    # license and PR permissions described in docs/security-baseline.md.
     runs-on: ubuntu-24.04
     permissions:
       contents: read
